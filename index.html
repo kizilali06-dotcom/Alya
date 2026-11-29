@@ -48,7 +48,7 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .nav{display:flex;flex-direction:column}.nav button{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}
 .nav button[disabled]{color:var(--mut);cursor:default}.nav em{float:right;font-size:12px;font-style:normal;color:var(--mut)}
 .ch{display:flex}.ch button:first-child{flex:1;text-align:left;padding:9px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ch.on button:first-child{color:var(--acc);font-weight:600}
-#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:14px;display:none;max-width:88vw;z-index:9}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:14px;display:none;max-width:88vw;max-height:50vh;overflow:auto;white-space:pre-wrap;z-index:9}
 </style>
 </head>
 <body>
@@ -96,16 +96,18 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 <script>
 const $=s=>document.querySelector(s),K='alya.v1';
 const MODELS=[
-{id:'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',ad:'Qwen2.5 1.5B',gb:'~1,1 GB',lic:'Apache-2.0',n:'Önerilen başlangıç. Türkçe orta-iyi.'},
-{id:'Gemma-2-2b-it-q4f16_1-MLC',ad:'Gemma 2 2B',gb:'~1,6 GB',lic:'Gemma Kullanım Şartları',n:'Genelde en iyi Türkçe, daha ağır ve yavaş.'},
-{id:'Llama-3.2-1B-Instruct-q4f16_1-MLC',ad:'Llama 3.2 1B',gb:'~0,9 GB',lic:'Llama 3.2 Community',n:'Hafif. Türkçe zayıf.'},
-{id:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',ad:'Qwen2.5 0.5B',gb:'~0,4 GB',lic:'Apache-2.0',n:'Çok hızlı, kalite düşük. Deneme için.'}];
+{id:'Qwen2.5-1.5B-Instruct',ad:'Qwen2.5 1.5B',gb:'~1,1 GB',lic:'Apache-2.0',n:'Önerilen başlangıç. Türkçe orta-iyi.'},
+{id:'gemma-2-2b-it',ad:'Gemma 2 2B',gb:'~1,6 GB',lic:'Gemma Kullanım Şartları',n:'Genelde en iyi Türkçe, daha ağır ve yavaş.'},
+{id:'Llama-3.2-1B-Instruct',ad:'Llama 3.2 1B',gb:'~0,9 GB',lic:'Llama 3.2 Community',n:'Hafif. Türkçe zayıf.'},
+{id:'Qwen2.5-0.5B-Instruct',ad:'Qwen2.5 0.5B',gb:'~0,4 GB',lic:'Apache-2.0',n:'Çok hızlı, kalite düşük. Deneme için.'}];
 let S={chats:[],cur:null,model:MODELS[0].id,temp:0.7,theme:'auto',
  sys:'Sen ALYA adında, kullanıcının kişisel asistanısın. Türkçe, kısa ve net yanıt ver. Bilmediğin şeyi uydurma, bilmediğini söyle.'};
 try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Kaydedilemedi: depolama dolu olabilir.')}};
 let engine=null,webllm=null,loaded=null,busy=false;
-function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
+function toast(t,sticky){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);if(!sticky)toast.t=setTimeout(()=>e.style.display='none',3500)}
+$('#toast').onclick=()=>$('#toast').style.display='none';
+async function hasF16(){try{const a=await navigator.gpu.requestAdapter();return !!a&&a.features.has('shader-f16')}catch(e){return false}}
 function theme(){const r=document.documentElement;S.theme==='auto'?r.removeAttribute('data-theme'):r.dataset.theme=S.theme;
  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).backgroundColor}
 const chat=()=>S.chats.find(c=>c.id===S.cur);
@@ -126,14 +128,17 @@ function prog(t,p){const b=$('#bar');b.style.display='block';b.firstElementChild
 async function load(id){
  if(busy)return;
  if(!navigator.gpu){toast('Bu tarayıcıda WebGPU yok. iOS 18+ Safari gerekir.');return}
- busy=true;$('#sb').disabled=true;
+ busy=true;$('#sb').disabled=true;let step='WebLLM kodu indiriliyor';
  try{
   try{await navigator.storage?.persist?.()}catch(e){}
   if(!webllm)webllm=await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/+esm');
+  step='model adı aranıyor';const f16=await hasF16(),full=id+(f16?'-q4f16_1':'-q4f32_1')+'-MLC';
+  if(!webllm.prebuiltAppConfig.model_list.some(x=>x.model_id===full))throw new Error(full+' bu WebLLM sürümünde yok');
   if(engine){try{await engine.unload()}catch(e){}engine=null;loaded=null}
-  engine=await webllm.CreateMLCEngine(id,{initProgressCallback:r=>prog(r.text||'',r.progress||0)});
+  step='model indiriliyor/başlatılıyor ('+(f16?'f16':'f32')+')';
+  engine=await webllm.CreateMLCEngine(full,{initProgressCallback:r=>prog(r.text||'',r.progress||0)});
   loaded=id;S.model=id;save();toast('Model hazır.');
- }catch(e){loaded=null;toast('Yüklenemedi: '+(e.message||e).toString().slice(0,140));console.error(e)}
+ }catch(e){loaded=null;toast('Yüklenemedi ['+step+']\n'+(e.message||e).toString().slice(0,400)+'\n(Kapatmak için dokun)',true);console.error(e)}
  busy=false;$('#sb').disabled=false;$('#bar').style.display='none';status();drawModels()}
 function drawModels(){const l=$('#ml');l.innerHTML='';MODELS.forEach(m=>{const d=document.createElement('div');d.className='card';
  d.innerHTML='<div class="row"><b></b><button class="btn"></button></div><small></small><small></small>';
