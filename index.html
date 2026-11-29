@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ALYA AI</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ALYA">
+<meta name="theme-color" content="#101426">
+<style>
+:root{--bg:#F3F1F7;--panel:#FFFFFF;--line:#DAD6E4;--text:#1B1C2A;--mut:#6B6880;--acc:#C94F5B;--onacc:#fff;--me:#E7E3F1;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101426;--panel:#181D35;--line:#2A3052;--text:#ECE9F5;--mut:#9C99B3;--acc:#F08A7E;--onacc:#1A1020;--me:#232A4B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101426;--panel:#181D35;--line:#2A3052;--text:#ECE9F5;--mut:#9C99B3;--acc:#F08A7E;--onacc:#1A1020;--me:#232A4B;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.logo{font:600 22px ui-serif,"New York",Georgia,serif;letter-spacing:.02em}
+#st{margin-left:auto;font-size:13px;color:var(--mut);text-align:right;max-width:46%}
+.ic{width:40px;height:40px;border-radius:10px;font-size:20px;border:1px solid var(--line)}
+#bar{height:3px;background:var(--line);display:none}#bar i{display:block;height:100%;width:0;background:var(--acc)}
+main{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:88%;padding:10px 13px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
+.m.u{align-self:flex-end;background:var(--me);border-bottom-right-radius:4px}
+.m.a{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px}
+.empty{margin:auto;text-align:center;color:var(--mut);max-width:300px}
+.empty b{display:block;font:600 26px ui-serif,Georgia,serif;color:var(--text);margin-bottom:6px}
+form{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line);align-items:flex-end}
+textarea{flex:1;resize:none;max-height:140px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit}
+.send{height:44px;padding:0 16px;border-radius:12px;background:var(--acc);color:var(--onacc);font-weight:600}
+.send:disabled{opacity:.4}
+.btn{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.btn.p{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
+dialog{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:16px;padding:0;width:min(92vw,520px);max-height:86vh}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.sh{padding:16px;overflow-y:auto;max-height:84vh}.sh h2{margin:0 0 10px;font:600 20px ui-serif,Georgia,serif}
+.card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:12px;margin:10px 0}
+.card small,.hint{color:var(--mut);font-size:13px;display:block}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
+.sh textarea,.sh select,.sh input{width:100%}
+#drawer{width:min(86vw,340px);margin:0;height:100%;max-height:100%;border-radius:0 16px 16px 0;border-left:0}
+.nav{display:flex;flex-direction:column}.nav button{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}
+.nav button[disabled]{color:var(--mut);cursor:default}.nav em{float:right;font-size:12px;font-style:normal;color:var(--mut)}
+.ch{display:flex}.ch button:first-child{flex:1;text-align:left;padding:9px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ch.on button:first-child{color:var(--acc);font-weight:600}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:14px;display:none;max-width:88vw;z-index:9}
+</style>
+</head>
+<body>
+<header>
+<button class="ic" id="mn" aria-label="Menü">☰</button>
+<span class="logo">ALYA</span>
+<span id="st">Model yüklenmedi</span>
+</header>
+<div id="bar"><i></i></div>
+<main id="msgs"></main>
+<form id="f">
+<textarea id="in" rows="1" placeholder="ALYA'ya yaz" enterkeyhint="send"></textarea>
+<button class="send" id="sb" type="submit">Gönder</button>
+</form>
+<div id="toast"></div>
+
+<dialog id="drawer"><div class="sh">
+<button class="btn p" id="nw" style="width:100%">Yeni sohbet</button>
+<h2 style="margin-top:16px">Sohbetler</h2><div id="cl"></div>
+<h2 style="margin-top:16px">Modüller</h2>
+<div class="nav">
+<button data-o="models">Model merkezi</button>
+<button data-o="set">Ayarlar</button>
+<button disabled>Hafıza yönetimi <em>Aşama 2</em></button>
+<button disabled>Kural merkezi <em>Aşama 2</em></button>
+<button disabled>Dosyalarım <em>Aşama 3</em></button>
+<button disabled>Sesli asistan <em>Aşama 5</em></button>
+<button disabled>Görsel stüdyosu <em>Bilgisayar gerekir</em></button>
+<button disabled>Video stüdyosu <em>Bilgisayar gerekir</em></button>
+<button disabled>Güvenlik testleri <em>Aşama 7</em></button>
+</div></div></dialog>
+
+<dialog id="models"><div class="sh"><h2>Model merkezi</h2>
+<p class="hint">Modeller tarayıcıda, telefonunda çalışır. İlk yüklemede indirilir (internet gerekir), sonra internetsiz kullanılır. Boyutlar yaklaşıktır.</p>
+<div id="ml"></div><button class="btn" data-c="models" style="width:100%">Kapat</button></div></dialog>
+
+<dialog id="set"><div class="sh"><h2>Ayarlar</h2>
+<label for="sys">Sistem promptu</label><textarea id="sys" rows="6"></textarea>
+<label for="tp">Yaratıcılık: <span id="tv"></span></label><input id="tp" type="range" min="0" max="1.2" step="0.1">
+<label for="th">Tema</label><select id="th"><option value="auto">Otomatik</option><option value="dark">Koyu</option><option value="light">Açık</option></select>
+<div class="card"><b>Depolama</b><small id="sg">…</small></div>
+<p class="hint">Sohbetler bu cihazda localStorage'da tutulur. Aşama 2'de kalıcı hafıza sistemine taşınacak.</p>
+<button class="btn p" data-c="set" style="width:100%">Kaydet ve kapat</button></div></dialog>
+
+<script>
+const $=s=>document.querySelector(s),K='alya.v1';
+const MODELS=[
+{id:'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',ad:'Qwen2.5 1.5B',gb:'~1,1 GB',lic:'Apache-2.0',n:'Önerilen başlangıç. Türkçe orta-iyi.'},
+{id:'Gemma-2-2b-it-q4f16_1-MLC',ad:'Gemma 2 2B',gb:'~1,6 GB',lic:'Gemma Kullanım Şartları',n:'Genelde en iyi Türkçe, daha ağır ve yavaş.'},
+{id:'Llama-3.2-1B-Instruct-q4f16_1-MLC',ad:'Llama 3.2 1B',gb:'~0,9 GB',lic:'Llama 3.2 Community',n:'Hafif. Türkçe zayıf.'},
+{id:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',ad:'Qwen2.5 0.5B',gb:'~0,4 GB',lic:'Apache-2.0',n:'Çok hızlı, kalite düşük. Deneme için.'}];
+let S={chats:[],cur:null,model:MODELS[0].id,temp:0.7,theme:'auto',
+ sys:'Sen ALYA adında, kullanıcının kişisel asistanısın. Türkçe, kısa ve net yanıt ver. Bilmediğin şeyi uydurma, bilmediğini söyle.'};
+try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Kaydedilemedi: depolama dolu olabilir.')}};
+let engine=null,webllm=null,loaded=null,busy=false;
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
+function theme(){const r=document.documentElement;S.theme==='auto'?r.removeAttribute('data-theme'):r.dataset.theme=S.theme;
+ document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).backgroundColor}
+const chat=()=>S.chats.find(c=>c.id===S.cur);
+function newChat(){const c={id:Date.now().toString(36),t:'Yeni sohbet',m:[]};S.chats.unshift(c);S.cur=c.id;save();draw()}
+function drawList(){const l=$('#cl');l.innerHTML='';if(!S.chats.length){l.innerHTML='<p class="hint">Henüz sohbet yok.</p>';return}
+ S.chats.forEach(c=>{const d=document.createElement('div');d.className='ch'+(c.id===S.cur?' on':'');
+ const a=document.createElement('button'),x=document.createElement('button');a.textContent=c.t;x.textContent='✕';x.setAttribute('aria-label','Sohbeti sil');x.style.padding='0 10px';
+ a.onclick=()=>{if(busy)return toast('Yanıt bitince değiştir.');S.cur=c.id;save();draw();$('#drawer').close()};
+ x.onclick=()=>{if(busy)return;if(!confirm('Bu sohbet silinsin mi?'))return;S.chats=S.chats.filter(z=>z.id!==c.id);if(S.cur===c.id)S.cur=S.chats[0]?.id||null;save();draw()};
+ d.append(a,x);l.append(d)})}
+function bubble(r,t){const e=document.createElement('div');e.className='m '+(r==='user'?'u':'a');e.textContent=t;$('#msgs').append(e);return e}
+function draw(){const M=$('#msgs');M.innerHTML='';const c=chat();
+ if(!c||!c.m.length)M.innerHTML='<div class="empty"><b>Merhaba, ben ALYA.</b>Sana ait, telefonunda çalışan yapay zekâ. Başlamak için önce Model merkezinden bir model yükle.</div>';
+ else c.m.forEach(m=>bubble(m.role,m.content));
+ M.scrollTop=M.scrollHeight;drawList();status()}
+function status(t){$('#st').textContent=t||(loaded?MODELS.find(m=>m.id===loaded)?.ad+' hazır':'Model yüklenmedi')}
+function prog(t,p){const b=$('#bar');b.style.display='block';b.firstElementChild.style.width=Math.round(p*100)+'%';status(Math.round(p*100)+'% '+(t.length>40?'indiriliyor…':t))}
+async function load(id){
+ if(busy)return;
+ if(!navigator.gpu){toast('Bu tarayıcıda WebGPU yok. iOS 18+ Safari gerekir.');return}
+ busy=true;$('#sb').disabled=true;
+ try{
+  try{await navigator.storage?.persist?.()}catch(e){}
+  if(!webllm)webllm=await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/+esm');
+  if(engine){try{await engine.unload()}catch(e){}engine=null;loaded=null}
+  engine=await webllm.CreateMLCEngine(id,{initProgressCallback:r=>prog(r.text||'',r.progress||0)});
+  loaded=id;S.model=id;save();toast('Model hazır.');
+ }catch(e){loaded=null;toast('Yüklenemedi: '+(e.message||e).toString().slice(0,140));console.error(e)}
+ busy=false;$('#sb').disabled=false;$('#bar').style.display='none';status();drawModels()}
+function drawModels(){const l=$('#ml');l.innerHTML='';MODELS.forEach(m=>{const d=document.createElement('div');d.className='card';
+ d.innerHTML='<div class="row"><b></b><button class="btn"></button></div><small></small><small></small>';
+ d.querySelector('b').textContent=m.ad;const b=d.querySelector('button');
+ b.textContent=loaded===m.id?'Yüklü':'Yükle';b.disabled=loaded===m.id||busy;if(loaded!==m.id)b.className='btn p';
+ b.onclick=()=>{$('#models').close();load(m.id)};
+ const s=d.querySelectorAll('small');s[0].textContent=m.gb+' indirme · Lisans: '+m.lic;s[1].textContent=m.n;l.append(d)})}
+async function send(txt){
+ if(!engine||!loaded){toast('Önce bir model yükle.');$('#models').showModal();drawModels();return}
+ if(busy)return;if(!chat())newChat();const c=chat();
+ c.m.push({role:'user',content:txt});if(c.m.length===1)c.t=txt.slice(0,40);
+ draw();busy=true;$('#sb').textContent='Durdur';$('#sb').disabled=false;
+ const el=bubble('assistant','…');let out='';
+ try{
+  const msgs=[{role:'system',content:S.sys},...c.m.slice(-12)];
+  const st=await engine.chat.completions.create({messages:msgs,stream:true,temperature:+S.temp,max_tokens:700});
+  for await(const ch of st){out+=ch.choices[0]?.delta?.content||'';el.textContent=out;$('#msgs').scrollTop=1e9}
+ }catch(e){if(!out){out='[Hata: '+(e.message||e)+']'}el.textContent=out}
+ c.m.push({role:'assistant',content:out||'(boş yanıt)'});save();busy=false;$('#sb').textContent='Gönder';drawList()}
+$('#f').onsubmit=e=>{e.preventDefault();
+ if(busy&&engine&&loaded){engine.interruptGenerate();return}
+ const t=$('#in').value.trim();if(!t)return;$('#in').value='';$('#in').style.height='auto';send(t)};
+$('#in').oninput=e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,140)+'px'};
+$('#mn').onclick=()=>{drawList();$('#drawer').showModal()};
+$('#nw').onclick=()=>{if(busy)return;newChat();$('#drawer').close()};
+document.querySelectorAll('[data-o]').forEach(b=>b.onclick=async()=>{$('#drawer').close();const d=$('#'+b.dataset.o);
+ if(b.dataset.o==='models')drawModels();else{$('#sys').value=S.sys;$('#tp').value=S.temp;$('#tv').textContent=S.temp;$('#th').value=S.theme;
+  try{const e=await navigator.storage.estimate();$('#sg').textContent='Kullanılan: '+(e.usage/1e9).toFixed(2)+' GB · Kota: '+(e.quota/1e9).toFixed(1)+' GB'}catch(x){$('#sg').textContent='Bilgi alınamadı.'}}
+ d.showModal()});
+$('#tp').oninput=e=>$('#tv').textContent=e.target.value;
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{
+ if(b.dataset.c==='set'){S.sys=$('#sys').value.trim()||S.sys;S.temp=$('#tp').value;S.theme=$('#th').value;save();theme()}
+ $('#'+b.dataset.c).close()});
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+theme();if(!S.cur||!chat())S.cur=S.chats[0]?.id||null;draw();
+</script>
+</body>
+</html>
