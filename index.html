@@ -72,9 +72,9 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 <div class="nav">
 <button data-o="models">Model merkezi</button>
 <button data-o="set">Ayarlar</button>
-<button disabled>Hafıza yönetimi <em>Aşama 2</em></button>
-<button disabled>Kural merkezi <em>Aşama 2</em></button>
-<button disabled>Dosyalarım <em>Aşama 3</em></button>
+<button data-s="dm">Hafıza yönetimi</button>
+<button data-s="dr">Kural merkezi</button>
+<button data-s="dd">Dosyalarım <em>metin dosyaları</em></button>
 <button disabled>Sesli asistan <em>Aşama 5</em></button>
 <button disabled>Görsel stüdyosu <em>Bilgisayar gerekir</em></button>
 <button disabled>Video stüdyosu <em>Bilgisayar gerekir</em></button>
@@ -95,6 +95,7 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 
 <script>
 const $=s=>document.querySelector(s),K='alya.v1';
+function buildSys(){return S.sys}function maxTok(){return 700}
 const MODELS=[
 {id:'Qwen2.5-1.5B-Instruct',ad:'Qwen2.5 1.5B',gb:'~1,1 GB',lic:'Apache-2.0',n:'Önerilen başlangıç. Türkçe orta-iyi.'},
 {id:'gemma-2-2b-it',ad:'Gemma 2 2B',gb:'~1,6 GB',lic:'Gemma Kullanım Şartları',n:'Genelde en iyi Türkçe, daha ağır ve yavaş.'},
@@ -158,8 +159,8 @@ async function send(txt){
  c.m.push({role:'user',content:txt});if(c.m.length===1)c.t=txt.slice(0,40);
  draw();busy=true;$('#sb').textContent='Durdur';$('#sb').disabled=false;
  const el=bubble('assistant','…');let out='';
- const run=async()=>{const msgs=[{role:'system',content:S.sys},...c.m.slice(-12)];
-  const st=await engine.chat.completions.create({messages:msgs,stream:true,temperature:+S.temp,max_tokens:700});
+ const run=async()=>{const msgs=[{role:'system',content:buildSys()},...c.m.slice(-12)];
+  const st=await engine.chat.completions.create({messages:msgs,stream:true,temperature:+S.temp,max_tokens:maxTok()});
   for await(const ch of st){out+=ch.choices[0]?.delta?.content||'';el.textContent=out;$('#msgs').scrollTop=1e9}};
  try{try{await run()}catch(e){
    if(!/disposed|lost/i.test(String(e.message||e)))throw e;
@@ -186,5 +187,6 @@ document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 theme();if(!S.cur||!chat())S.cur=S.chats[0]?.id||null;draw();
 </script>
+<script src="stage2.js"></script>
 </body>
 </html>
